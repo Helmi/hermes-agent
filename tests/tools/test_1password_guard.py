@@ -22,16 +22,16 @@ import textwrap
 
 import pytest
 
-from tools.approval import (
+from approval.gate import (
     check_all_command_guards,
     disable_session_yolo,
     enable_session_yolo,
 )
-from tools.approval_context import (
+from approval.context import (
     reset_current_session_key,
     set_current_session_key,
 )
-from tools.approval_detection import (
+from approval.detection.patterns import (
     HARDLINE_PATTERNS,
     detect_hardline_command,
 )
@@ -171,7 +171,7 @@ def test_session_yolo_cannot_bypass_op_guard(clean_session):
 
 def test_approvals_mode_off_cannot_bypass_op_guard(clean_session, monkeypatch):
     """approvals.mode=off must not bypass the 1Password guard."""
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setattr(approval_context, "_get_approval_mode", lambda: "off")
     for cmd in ["op read op://v/i/f", "op item get item"]:
         result = check_all_command_guards(cmd, "local")
@@ -182,7 +182,7 @@ def test_approvals_mode_off_cannot_bypass_op_guard(clean_session, monkeypatch):
 def test_cron_approve_mode_cannot_bypass_op_guard(clean_session, monkeypatch):
     """Cron approve mode must not bypass the 1Password guard."""
     monkeypatch.setenv("HERMES_CRON_SESSION", "1")
-    from tools import approval_context
+    from approval import context as approval_context
     monkeypatch.setattr(approval_context, "_get_cron_approval_mode", lambda: "approve")
     for cmd in ["op read op://v/i/f", "op item get item"]:
         result = check_all_command_guards(cmd, "local")
