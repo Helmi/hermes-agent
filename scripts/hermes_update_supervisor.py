@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import fcntl
 import json
 import os
 import re
@@ -44,8 +43,14 @@ def atomic_write(path: Path, value: dict[str, Any]) -> None:
 import contextlib
 
 
+def acquire_exclusive_lock(lock) -> None:
+    import fcntl  # POSIX-only; lazy so this module imports where fcntl is absent
+
+    fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 def read_state(path: Path) -> dict[str, Any]:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict) or data.get("schema") != 3:
         raise ValueError("invalid supervisor receipt")
     return data
@@ -221,8 +226,8 @@ def parse_updated_at(value: Any) -> float | None:
 
 def health_record(home: Path, expected_sha: str, *, max_age_s: float = 120) -> dict[str, Any]:
     try:
-        state = json.loads((home / "gateway_state.json").read_text(encoding="utf-8"))
-        pid_record = json.loads((home / "gateway.pid").read_text(encoding="utf-8"))
+        state = json.loads((home / "gateway_state.json").read_text(encoding="utf-8-sig"))
+        pid_record = json.loads((home / "gateway.pid").read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         raise RuntimeError("gateway runtime status is unavailable") from None
     if not isinstance(state, dict) or state.get("gateway_state") != "running":
@@ -261,7 +266,7 @@ def multiplex_serves_all(origin_home: Path, profiles: list[str], *, max_age_s: f
     """
     host_home = origin_home.parents[1]
     try:
-        state = json.loads((host_home / "gateway_state.json").read_text(encoding="utf-8"))
+        state = json.loads((host_home / "gateway_state.json").read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return False
     if not isinstance(state, dict) or state.get("gateway_state") != "running":
@@ -276,8 +281,8 @@ def multiplex_serves_all(origin_home: Path, profiles: list[str], *, max_age_s: f
 def host_health_record(origin_home: Path, expected_sha: str, profiles: list[str], *, max_age_s: float = 120) -> dict[str, Any]:
     host_home = origin_home.parents[1]
     try:
-        state = json.loads((host_home / "gateway_state.json").read_text(encoding="utf-8"))
-        pid_record = json.loads((host_home / "gateway.pid").read_text(encoding="utf-8"))
+        state = json.loads((host_home / "gateway_state.json").read_text(encoding="utf-8-sig"))
+        pid_record = json.loads((host_home / "gateway.pid").read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         raise RuntimeError("host gateway runtime status is unavailable") from None
     if not isinstance(state, dict) or state.get("gateway_state") != "running":
@@ -416,7 +421,7 @@ def worker(receipt_path: Path, inherited_lock_fd: int | None = None) -> int:
     try:
         if inherited_lock_fd is None:
             lock = (receipt_path.parent / ".lock").open("a+")
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire_exclusive_lock(lock)
         else:
             os.fstat(inherited_lock_fd)
         update_state(receipt_path, status="running", worker_pid=os.getpid(), worker_started_at_ns=now())
@@ -494,7 +499,7 @@ def start(args: argparse.Namespace) -> int:
     lock = (state_dir / ".lock").open("a+")
     try:
         try:
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            acquire_exclusive_lock(lock)
         except BlockingIOError as exc:
             raise RuntimeError("another supervisor transaction is active") from exc
         if unresolved_uncertain(state_dir):
@@ -531,7 +536,7 @@ def recover(args: argparse.Namespace) -> int:
     receipt_path = Path(args.receipt).resolve()
     lock = (receipt_path.parent / ".lock").open("a+")
     try:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        acquire_exclusive_lock(lock)
     except BlockingIOError as exc:
         lock.close()
         raise RuntimeError("supervisor transaction lock is held; refusing concurrent recovery") from exc
@@ -552,7 +557,7 @@ def reconcile(args: argparse.Namespace) -> int:
         raise ValueError("reconciliation status must be failed or orphaned")
     lock = (receipt_path.parent / ".lock").open("a+")
     try:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        acquire_exclusive_lock(lock)
         receipt = read_state(receipt_path)
         if receipt["status"] != "uncertain":
             raise RuntimeError("only an uncertain transaction can be reconciled")
