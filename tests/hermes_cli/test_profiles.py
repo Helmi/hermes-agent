@@ -99,7 +99,6 @@ class TestValidateProfileName:
         # Should not raise
         validate_profile_name(name)
 
-
     @pytest.mark.parametrize("name", ["UPPER", "has space", ".hidden", "-leading"])
     def test_invalid_names_rejected(self, name):
         with pytest.raises(ValueError):
