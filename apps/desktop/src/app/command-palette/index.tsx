@@ -719,20 +719,16 @@ function CommandPaletteBody({ onExited }: { onExited: () => void }) {
   const projectTree = useStore($projectTree)
   const dismissedAutoProjects = useStore($dismissedAutoProjectIds)
   const navigate = useNavigate()
-
   const { availableThemes, clearThemePreview, mode, previewTheme, resolvedMode, setMode, setTheme, themeName } =
     useTheme()
-
   // Mode rows preview like theme rows do: paint the committed skin at the
   // highlighted brightness. `system` has to be resolved here — previewTheme
   // paints a concrete light/dark.
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
-
   const resolveThemeMode = useCallback(
     (target: ThemeMode): 'light' | 'dark' => (target === 'system' ? (systemDark ? 'dark' : 'light') : target),
     [systemDark]
   )
-
   const [search, setSearch] = useState('')
   const [page, setPage] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
