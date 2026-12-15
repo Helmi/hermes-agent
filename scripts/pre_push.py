@@ -666,7 +666,10 @@ def _run_job(job: CheckJob, env: dict[str, str] | None = None) -> tuple[CheckJob
         encoding="utf-8",
         errors="replace",
         stdin=subprocess.DEVNULL,
-        timeout=300,
+        # 600s: a worktree-diff check job over a multi-tag merge delta (the fork's
+        # staging branches merge 4+ upstream tags per push) takes ~306s of health
+        # scanning alone; 300s killed it mid-run and blocked the push entirely.
+        timeout=600,
         check=False,
     )
     elapsed = time.monotonic() - t0
