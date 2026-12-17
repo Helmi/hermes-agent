@@ -661,7 +661,6 @@ class SessionAuthority:
                         else:
                             if not loop.is_closed():
                                 loop.call_soon_threadsafe(lambda: not done.done() and done.set_result(None))
-
                     import contextvars
                     ctx = contextvars.copy_context()
                     worker = threading.Thread(  # health: allow HX012 -- track_owner_thread requires thread before start; context copied explicitly
@@ -673,7 +672,6 @@ class SessionAuthority:
                         untrack_owner_thread(self, worker)
                         raise
                     await done
-
                 task = asyncio.create_task(_run_tracked())
                 live.pending_retry_task = task
                 self._pending_retry_tasks.add(task)
@@ -698,7 +696,6 @@ class SessionAuthority:
                     self._schedule_pending_retry(live, ref)
                 elif rerun_local:
                     self._schedule_pending_retry(live, ref, include_local_info=True)
-
             task.add_done_callback(_done)
 
         def _arm_timer():
@@ -710,7 +707,6 @@ class SessionAuthority:
                     live.pending_retry_local_info = False
                     return
                 live.pending_retry_timer = loop.call_later(0.05, retry)
-
         try:
             loop.call_soon_threadsafe(_arm_timer)
         except RuntimeError:
