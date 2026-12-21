@@ -576,6 +576,7 @@ export function ChatSidebar({
   // Seed the badge on mount and re-read it whenever the sockets are rebuilt
   // (a profile/channel switch bumps `version`).
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- synchronous reset of the stale offer flag before the async re-read; the fetch below is async
     refreshEffectiveModel()
     return () => {
       modelRequest.current += 1
