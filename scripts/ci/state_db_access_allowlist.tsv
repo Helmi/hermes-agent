@@ -1,3 +1,4 @@
 # Files outside persistence/ allowed to keep raw state.db access: path<TAB>reason.
 # A new line needs a persistence-owner review (see Making storage changes in the session storage guide).
 hermes_cli/backup_sqlite.py	integrity check of the emergency snapshot copy; stdlib-only so Desktop runs it without app imports
+scripts/hermes_update_supervisor.py	detached update supervisor verifies the originating session from OUTSIDE the checkout; exported stdlib-only copy, read-only connection
