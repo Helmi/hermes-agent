@@ -92,8 +92,6 @@ def build_skill_nodes(skill_roots: list[tuple[str, Path]]) -> dict[str, SkillNod
         is_external_skill_path = None  # type: ignore[assignment]
     for source, root in skill_roots:
         for skill_md in iter_skill_index_files(root, "SKILL.md") if root.exists() else ():
-            if _SKIP_PARTS.intersection(skill_md.parts):
-                continue
             try:
                 text = skill_md.read_text(encoding="utf-8-sig")[:4000]
             except OSError:
