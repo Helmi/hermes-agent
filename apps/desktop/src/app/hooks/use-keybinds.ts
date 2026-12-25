@@ -709,6 +709,7 @@ export function useKeybinds(deps: KeybindRuntimeDeps): void {
   )
 
   useEffect(() => {
+    // health: allow CC -- upstream v1.1.1 keybind dispatcher; splitting it is upstream's refactor to make, not a merge fix
     const onKeyDown = (event: KeyboardEvent) => {
       noteSwitcherKeyDown(event.code)
 
